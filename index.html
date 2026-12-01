@@ -12,6 +12,19 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Orbit Hop">
+<script>
+/* ===== STATISTIK (Umami) =====
+   Deine Website-ID von cloud.umami.is zwischen die beiden ' ' eintragen: */
+const UMAMI_ID = '';
+/* ============================= */
+if (UMAMI_ID && /^https?:$/.test(location.protocol)) {
+  const u = document.createElement('script');
+  u.defer = true; u.src = 'https://cloud.umami.is/script.js';
+  u.dataset.websiteId = UMAMI_ID;
+  document.head.appendChild(u);
+}
+function track(name, data) { try { if (window.umami) umami.track(name, data); } catch (e) {} }
+</script>
 <title>Orbit Hop</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
@@ -124,7 +137,7 @@ let best=store.get('best',0),dailyBest=store.get('d'+dayKey,null),muted=store.ge
 
 /* --- Herausforderung per Link (#beat-37) --- */
 const m=location.hash.match(/^#beat-(\d{1,4})(?:-([A-Za-z0-9-]{1,16}))?$/);const beat=m?+m[1]:0;const rival=m&&m[2]?m[2].replace(/-/g,' '):'';
-if(beat){$('beatBanner').style.display='block';$('beatBanner').textContent=(rival||'Ein Freund')+' hat '+beat+' Punkte geschafft. Schlag '+(rival?rival:'ihn')+'!';}
+if(beat){setTimeout(()=>track('herausforderung_geoeffnet',{punkte:beat}),1500);$('beatBanner').style.display='block';$('beatBanner').textContent=(rival||'Ein Freund')+' hat '+beat+' Punkte geschafft. Schlag '+(rival?rival:'ihn')+'!';}
 /* --- Spielername --- */
 let pname=store.get('name','');
 const nameIn=$('name');nameIn.value=pname;
@@ -224,6 +237,7 @@ function start(md){
   for(let i=0;i<8;i++)makeRing();
   player={st:'orbit',ring:0,a:-Math.PI/2,x:0,y:0,vx:0,vy:0,ft:0};
   camY=rings[0].y-VH*.68;state='play';music.play=true;
+  track('spiel_start',{modus:md==='daily'?'tages-challenge':'endlos'});
   $('menu').classList.add('hide');$('over').classList.add('hide');$('hud').style.opacity=1;$('pname').style.opacity=1;
   $('score').textContent='0';$('sbest').textContent='Rekord '+best;$('sbest').className='';$('combo').textContent='';
   beep(440,.12);
@@ -353,6 +367,7 @@ renderMenu();
 
 function showOver(){
   state='over';
+  track('spiel_ende',{modus:mode==='daily'?'tages-challenge':'endlos',punkte:score,combo:maxCombo});
   const isRec=score>best;if(isRec){best=score;store.set('best',best)}
   if(mode==='daily'&&(dailyBest==null||score>dailyBest)){dailyBest=score;store.set('d'+dayKey,score)}
   $('oScore').textContent=score;$('oBest').textContent=best;$('oCombo').textContent=maxCombo;$('oPerf').textContent=perfects;
@@ -399,8 +414,8 @@ addEventListener('keydown',e=>{
 $('bPlay').onclick=()=>start('endless');
 $('bDaily').onclick=()=>start('daily');
 $('bRetry').onclick=()=>start(mode);
-$('bShare').onclick=()=>copy(shareText(false));
-$('bChal').onclick=()=>copy(shareText(true));
+$('bShare').onclick=()=>{track('ergebnis_geteilt',{punkte:score});copy(shareText(false))};
+$('bChal').onclick=()=>{track('herausforderung_gesendet',{punkte:score});copy(shareText(true))};
 $('bHome').onclick=()=>{state='menu';$('over').classList.add('hide');renderMenu();idleScene();$('menu').classList.remove('hide')};
 document.addEventListener('visibilitychange',()=>{last=performance.now();try{if(ac){document.hidden?ac.suspend():ac.resume()}}catch(e){}if(!document.hidden&&ac)music.next=Math.max(music.next,ac.currentTime+.1)});
 
