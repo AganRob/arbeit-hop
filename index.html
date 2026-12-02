@@ -66,7 +66,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #shield{font-size:18px;opacity:.25;transition:opacity .2s,transform .2s}#shield.on{opacity:1;transform:scale(1.15)}
 #chase{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:12px;background:rgba(8,20,30,.6);font-weight:700;font-size:13px;max-width:80vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #chase:empty{display:none}#chase.top{color:var(--sun)}
-.ann{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:clamp(20px,6vw,28px)/1.15 Bungee,sans-serif;color:var(--sun);text-align:center;text-shadow:0 3px 0 #0b1d2a,0 0 18px rgba(0,0,0,.6);pointer-events:none;white-space:nowrap;animation:ann 1.9s ease-out forwards;z-index:4}
+.ann{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%);font:clamp(15px,4.4vw,21px)/1.2 Bungee,sans-serif;max-width:86vw;color:var(--sun);text-align:center;text-shadow:0 3px 0 #0b1d2a,0 0 18px rgba(0,0,0,.6);pointer-events:none;animation:ann 1.9s ease-out forwards;z-index:4}
 @keyframes ann{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-90%)}}
 @media (prefers-reduced-motion:reduce){.ann{animation-duration:.01s;animation-fill-mode:none;opacity:1}#fbar.on i{animation:none}}
 .ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom));transition:opacity .25s}
@@ -97,7 +97,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .banner{background:var(--coral);color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 14px}
 .hint{font-size:13px;opacity:.65;margin-top:14px}
 #newrec{color:var(--coral);font-weight:800;min-height:22px;margin-bottom:4px}
-#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#fff;color:#111;font-weight:800;padding:12px 18px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:#fff;color:#111;font-weight:800;font-size:14px;padding:10px 16px;border-radius:14px;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #copybox{display:none;width:100%;height:90px;margin-top:10px;border-radius:10px;font:14px Rubik;padding:8px;user-select:text;-webkit-user-select:text}
 #mus{right:calc(64px + env(safe-area-inset-right))!important}
@@ -403,7 +403,7 @@ function draw(){
     }
   }
   for(const p of parts){ctx.fillStyle=rgba(p.c,p.life);ctx.beginPath();ctx.arc(p.x,p.y,3*p.life+1,0,6.283);ctx.fill()}
-  ctx.textAlign='center';ctx.font='20px Bungee, sans-serif';
+  ctx.textAlign='center';ctx.font='16px Bungee, sans-serif';
   for(const f of floaters){ctx.globalAlpha=Math.max(0,f.life);ctx.fillStyle=f.col;ctx.fillText(f.txt,f.x,f.y)}
   ctx.globalAlpha=1;
 }
