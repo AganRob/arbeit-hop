@@ -153,7 +153,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 <div id="toast"></div>
 
 <script>
-{
+(()=>{
 const $=id=>document.getElementById(id);
 const cv=$('c'),ctx=cv.getContext('2d');
 const VW=400,VH=700,V=540;
@@ -246,10 +246,14 @@ function makeRing(){
   if(prev&&i>1&&rnd()<.55)gems.push({x:Math.min(370,Math.max(30,(prev.bx+x)/2+(rnd()-.5)*90)),y:(prev.y+ny)/2+(rnd()-.5)*30,got:0,ph:rnd()*6});
 }
 
+/* --- Bot-Schutz: nur echte Berührungen/Tasten zählen; der Eingabe-Rhythmus wird mit dem Ergebnis geprüft --- */
+let botGuard;function gReset(){botGuard={n:0,un:0,ts:[]}}gReset();
+function gOk(e){if(!e||e.isTrusted===false){botGuard.un++;return false}botGuard.n++;botGuard.ts.push(performance.now());if(botGuard.ts.length>300)botGuard.ts.shift();return true}
+function gMeta(){const d=[];for(let i=1;i<botGuard.ts.length;i++)d.push(botGuard.ts[i]-botGuard.ts[i-1]);const m=d.length?d.reduce((a,b)=>a+b,0)/d.length:0,sd=d.length?Math.sqrt(d.reduce((a,b)=>a+(b-m)*(b-m),0)/d.length):0;return{n:botGuard.n,un:botGuard.un,wd:navigator.webdriver===true,cv:m?Math.round(sd/m*1000)/1000:0,min:d.length?Math.round(Math.min(...d)):0}}
 let ticket=null;
 function getTicket(){ticket=sbFetch('rpc/start_round',{method:'POST',body:JSON.stringify({p_game:'orbit'})}).then(r=>r.json()).catch(()=>null)}
 function start(md){
-  if(needName())return;getTicket();nameIn.blur();$('pname').textContent=pname;
+  if(needName())return;getTicket();gReset();nameIn.blur();$('pname').textContent=pname;
   mode=md;rnd=md==='daily'?mulberry32(dayKey*7919):mulberry32((Math.random()*2**31)|0);
   rings=[];gems=[];score=0;combo=0;maxCombo=0;perfects=0;t=0;shake=0;parts=[];trail=[];log=[];floaters=[];
   fever=0;feverN=0;shield=0;nextShield=15;starCnt=0;chaseK=-1;chaseTop=false;updMeter();loadChase(md==='daily');
@@ -455,7 +459,7 @@ async function sbFetch(path,opt={}){const c=new AbortController(),tm=setTimeout(
 async function submitScore(sc,daily){
   $('rank').textContent='Wird eingetragen …';
   try{const tk=await ticket;ticket=null;if(!tk)throw new Error('kein Ticket');
-    const n=await (await sbFetch('rpc/submit_score',{method:'POST',body:JSON.stringify({p_ticket:tk,p_name:pname,p_score:sc,p_daily:!!daily,p_day:dayKey})})).json();
+    const n=await (await sbFetch('rpc/submit_score',{method:'POST',body:JSON.stringify({p_ticket:tk,p_name:pname,p_score:sc,p_daily:!!daily,p_day:dayKey,p_meta:gMeta()})})).json();
     $('rank').textContent=n>0?'🏆 Platz '+n+(daily?' in der Tages-Challenge':' weltweit'):'Ergebnis konnte nicht eingetragen werden';
   }catch(e){$('rank').textContent='Bestenliste gerade nicht erreichbar'}
 }
@@ -486,14 +490,14 @@ async function copy(txt){
 
 /* --- Eingabe --- */
 function tap(){if(state==='play'&&player.st==='orbit')launch()}
-cv.addEventListener('pointerdown',e=>{e.preventDefault();tap()});
+cv.addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play'&&!gOk(e))return;tap()});
 addEventListener('keydown',e=>{
   if(e.code==='Space'||e.code==='Enter'||e.code==='ArrowUp'){
     if(e.target===nameIn&&e.code==='Enter'){e.preventDefault();start('endless');return}
     if(e.target.tagName==='INPUT')return;
     if(e.target.tagName==='BUTTON'&&state!=='play')return;
     e.preventDefault();
-    if(state==='play')tap();else if(state==='menu')start('endless');else if(state==='over')start(mode);
+    if(state==='play'){if(e.repeat||!gOk(e))return;tap()}else if(state==='menu')start('endless');else if(state==='over')start(mode);
   }
 });
 $('bPlay').onclick=()=>start('endless');
@@ -504,10 +508,9 @@ $('bChal').onclick=()=>{track('herausforderung_gesendet',{punkte:score});copy(sh
 $('bHome').onclick=()=>{state='menu';$('over').classList.add('hide');renderMenu();idleScene();$('menu').classList.remove('hide')};
 document.addEventListener('visibilitychange',()=>{last=performance.now();try{if(ac){document.hidden?ac.suspend():ac.resume()}}catch(e){}if(!document.hidden&&ac)music.next=Math.max(music.next,ac.currentTime+.1)});
 
-window.OH={start,tap,fx:()=>({state,score,fever,feverN,shield,chaseK,gems:gems.filter(g=>!g.got).length,starCnt,ring:player&&player.ring,st:player&&player.st}),setFever:v=>{fever=v},setScore:v=>{score=v;afterScore()},giveShield:()=>{shield=1;updMeter()},gems:()=>gems,player:()=>player,rings:()=>rings};
 requestAnimationFrame(loop);
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
-}
+})();
 </script>
 </body>
 </html>
