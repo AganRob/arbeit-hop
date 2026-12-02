@@ -171,49 +171,26 @@ function needName(){let msg='';if(!pname)msg='Gib zuerst deinen Spielernamen ein
 let ac=null;
 function getAC(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(ac&&ac.state==='suspended')ac.resume().catch(()=>{});return ac}
 
-/* --- Spacige Hintergrundmusik (prozedural, Am – F – C – G9) --- */
-const music={vol:store.get('vol',store.get('music',true)?60:0),started:false,play:false,next:0,step:0,bus:null,delay:null,master:null};
-const PROG=[[57,60,64,67,71],[53,57,60,64,67],[48,52,55,59,62],[43,47,50,53,57]];
-const STEP=.3125; // Achtel bei 96 BPM
-const mf=m=>440*2**((m-69)/12);
+/* --- Hintergrundmusik: produzierter Weltraum-Synthwave-Track (music.mp3), läuft nahtlos in Schleife.
+   Im Menü klingt sie gedämpft, beim Spielen öffnet sich der Klang. --- */
+const music={vol:store.get('vol',store.get('music',true)?60:0),started:false,play:false,next:0,master:null,filter:null,src:null};
+const LOOP_LEN=16*4*60/104; // 16 Takte bei 104 BPM
 function musicInit(){
   const a=getAC();if(!a||music.started)return;music.started=true;
-  music.master=a.createGain();music.master.gain.value=musGain();music.master.connect(a.destination);
-  music.bus=a.createGain();music.bus.connect(music.master);
-  // Weltraum-Echo: Delay mit Feedback und weichem Filter
-  const d=a.createDelay(2),fb=a.createGain(),lp=a.createBiquadFilter(),wet=a.createGain();
-  d.delayTime.value=STEP*3;fb.gain.value=.48;lp.type='lowpass';lp.frequency.value=1800;wet.gain.value=.55;
-  d.connect(lp);lp.connect(fb);fb.connect(d);lp.connect(wet);wet.connect(music.master);
-  music.delay=d;music.next=a.currentTime+.1;
-  setInterval(schedule,40);
+  music.master=a.createGain();music.master.gain.value=.0001;music.master.connect(a.destination);
+  music.filter=a.createBiquadFilter();music.filter.type='lowpass';music.filter.frequency.value=1400;music.filter.connect(music.master);
+  fetch('music.mp3').then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+    .then(b=>new Promise((res,rej)=>a.decodeAudioData(b,res,rej)))
+    .then(buf=>{const d=buf.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.002)i++;
+      let la=i/buf.sampleRate+LOOP_LEN;if(la+LOOP_LEN>buf.duration)la=Math.max(0,buf.duration-LOOP_LEN);
+      const src=a.createBufferSource();src.buffer=buf;src.loop=true;src.loopStart=la;src.loopEnd=la+LOOP_LEN;src.connect(music.filter);
+      const t=a.currentTime+.05;music.master.gain.setValueAtTime(.0001,t);music.master.gain.exponentialRampToValueAtTime(Math.max(.0001,musGain()),t+2);src.start(t);music.src=src})
+    .catch(()=>{});
+  // Menü: gedämpft – Spiel: voller Klang
+  setInterval(()=>{if(!music.filter||!ac)return;music.filter.frequency.setTargetAtTime(music.play?16000:1400,ac.currentTime,.25)},200);
 }
-function voice(type,m,t0,att,dur,vol,cut,det=0,toDelay=.6){
-  const a=ac,o=a.createOscillator(),f=a.createBiquadFilter(),g=a.createGain();
-  o.type=type;o.frequency.value=mf(m);o.detune.value=det;f.type='lowpass';f.frequency.value=cut;
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+att);g.gain.exponentialRampToValueAtTime(.0001,t0+att+dur);
-  o.connect(f);f.connect(g);g.connect(music.bus);
-  if(toDelay){const s=a.createGain();s.gain.value=toDelay;g.connect(s);s.connect(music.delay)}
-  o.start(t0);o.stop(t0+att+dur+.05);
-}
-const ARP=[0,2,4,1,3,2,4,3];
-function schedule(){
-  if(!ac||ac.state!=='running')return;
-  while(music.next<ac.currentTime+.2){
-    const s=music.step,t0=music.next,ch=PROG[Math.floor(s/8)%4],pos=s%8;
-    if(pos===0){ // Flächenklang, langsam ein- und ausblendend
-      for(const n of [ch[0],ch[2],ch[4]]){voice('sawtooth',n,t0,1.1,1.9,.022,700,-9,.5);voice('triangle',n+12,t0,1.3,1.7,.018,1200,7,.5)}
-    }
-    if(music.play){
-      if(pos===0||pos===4)voice('sine',ch[0]-12,t0,.02,.55,.16,400,0,0);           // Bass
-      if(pos===6&&score>=15)voice('sine',ch[0]-12,t0,.02,.25,.1,400,0,0);
-      const n=ch[ARP[pos]]+12+(score>=25&&pos%2?12:0);
-      voice('triangle',n,t0,.005,.28,.05+Math.min(combo,6)*.006,2600,0,.7);       // Arpeggio
-    }
-    if(Math.random()<(music.play?.12:.22))voice('sine',ch[Math.floor(Math.random()*5)]+24,t0+STEP*.5,.01,.9,.025,5000,0,.9); // Sternenfunkeln
-    music.next+=STEP;music.step++;
-  }
-}
-function musGain(){return .55*music.vol/100}
+function musGain(){return .3*music.vol/100}
+window.__music=()=>({src:!!music.src,loopStart:music.src&&music.src.loopStart,loopEnd:music.src&&music.src.loopEnd,dur:music.src&&music.src.buffer.duration,gain:music.master&&music.master.gain.value,cut:music.filter&&music.filter.frequency.value});
 function setVol(v){music.vol=v;store.set('vol',v);$('vol').value=v;$('volv').textContent=v?v+' %':'Aus';$('mus').textContent=v?'🎵':'🔈';$('mus').style.opacity=v?1:.5;if(music.master&&ac)music.master.gain.setTargetAtTime(musGain(),ac.currentTime,.08)}
 
 function beep(f,d=.09,type='triangle',vol=.15){if(muted)return;try{getAC();const o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,ac.currentTime);o.frequency.exponentialRampToValueAtTime(f*1.5,ac.currentTime+d);g.gain.setValueAtTime(vol,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
