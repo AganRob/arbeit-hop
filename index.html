@@ -246,8 +246,10 @@ function makeRing(){
   if(prev&&i>1&&rnd()<.55)gems.push({x:Math.min(370,Math.max(30,(prev.bx+x)/2+(rnd()-.5)*90)),y:(prev.y+ny)/2+(rnd()-.5)*30,got:0,ph:rnd()*6});
 }
 
+let ticket=null;
+function getTicket(){ticket=sbFetch('rpc/start_round',{method:'POST',body:JSON.stringify({p_game:'orbit'})}).then(r=>r.json()).catch(()=>null)}
 function start(md){
-  if(needName())return;nameIn.blur();$('pname').textContent=pname;
+  if(needName())return;getTicket();nameIn.blur();$('pname').textContent=pname;
   mode=md;rnd=md==='daily'?mulberry32(dayKey*7919):mulberry32((Math.random()*2**31)|0);
   rings=[];gems=[];score=0;combo=0;maxCombo=0;perfects=0;t=0;shake=0;parts=[];trail=[];log=[];floaters=[];
   fever=0;feverN=0;shield=0;nextShield=15;starCnt=0;chaseK=-1;chaseTop=false;updMeter();loadChase(md==='daily');
@@ -452,13 +454,12 @@ const SB_URL='https://avpkkrswudyctkpxorsp.supabase.co',SB_KEY='sb_publishable_K
 async function sbFetch(path,opt={}){const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);try{const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(opt.headers||{})},signal:c.signal});if(!r.ok)throw new Error(r.status);return r}finally{clearTimeout(tm)}}
 async function submitScore(sc,daily){
   $('rank').textContent='Wird eingetragen …';
-  try{await sbFetch(SB_TABLE,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:pname,score:sc,day:dayKey,daily})});
-    const f=daily?'daily=eq.true&day=eq.'+dayKey:'daily=eq.false';
-    const r=await sbFetch(SB_TABLE+'?select=id&'+f+'&score=gt.'+sc+'&limit=1',{headers:{Prefer:'count=exact'}});
-    const n=+((r.headers.get('content-range')||'').split('/')[1]);
-    $('rank').textContent=isFinite(n)?'🏆 Platz '+(n+1)+(daily?' in der Tages-Challenge':' weltweit'):'✅ In der Bestenliste eingetragen';
+  try{const tk=await ticket;ticket=null;if(!tk)throw new Error('kein Ticket');
+    const n=await (await sbFetch('rpc/submit_score',{method:'POST',body:JSON.stringify({p_ticket:tk,p_name:pname,p_score:sc,p_daily:!!daily,p_day:dayKey})})).json();
+    $('rank').textContent=n>0?'🏆 Platz '+n+(daily?' in der Tages-Challenge':' weltweit'):'✅ In der Bestenliste eingetragen';
   }catch(e){$('rank').textContent='Bestenliste gerade nicht erreichbar'}
 }
+
 async function showLb(daily){
   $('tAll').setAttribute('aria-pressed',!daily);$('tDay').setAttribute('aria-pressed',daily);
   const ol=$('lb');ol.innerHTML='';const li0=document.createElement('li');li0.className='msg';li0.textContent='Lade …';ol.appendChild(li0);
