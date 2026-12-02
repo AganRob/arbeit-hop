@@ -73,6 +73,15 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .stats b{display:block;font:22px Bungee,sans-serif;color:var(--sun)}
 .stats span{font-size:13px;opacity:.75}
 #emo{font-size:20px;letter-spacing:2px;word-break:break-all;margin:4px 0 6px;min-height:26px}
+.free{margin:-8px 0 14px;font-weight:800;font-size:14px;color:var(--sea)}
+#lb{list-style:none;margin:6px 0 4px;padding:0;text-align:left;max-height:46vh;overflow:auto}
+#lb li{display:grid;grid-template-columns:2.4em minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:10px;font-weight:700}
+#lb li:nth-child(odd){background:rgba(255,255,255,.06)}
+#lb li.me{background:rgba(255,210,122,.22);outline:2px solid var(--sun)}
+#lb li.msg{display:block;font-weight:600;opacity:.85}
+#lb .rk{font:16px Bungee,sans-serif;color:var(--sun)}#lb .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#lb .sc{font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;margin:4px 0 8px}.tabs button{min-height:44px;font-size:15px;flex:1}.tabs button[aria-pressed=false]{background:rgba(255,255,255,.1);box-shadow:none;color:var(--ink)}
+#rank{font-weight:800;color:var(--sun);min-height:22px}
 .banner{background:var(--coral);color:#fff;border-radius:12px;padding:10px 12px;font-weight:700;margin:0 0 14px}
 .hint{font-size:13px;opacity:.65;margin-top:14px}
 #newrec{color:var(--coral);font-weight:800;min-height:22px;margin-bottom:4px}
@@ -101,9 +110,11 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div id="beatBanner" class="banner" style="display:none"></div>
   <h1>ORBIT HOP</h1>
   <p class="sub">Tippe, um abzuspringen. Triff den nächsten Planeten. Fall nicht ins All.</p>
+  <p class="free">Gratis · Keine Werbung · Kein Download</p>
   <label class="namebox"><span>Dein Spielername</span><input id="name" maxlength="16" placeholder="Name eingeben" autocomplete="nickname" enterkeyhint="go" spellcheck="false"></label>
   <div class="stats"><div><b id="mBest">0</b><span>Rekord</span></div><div><b id="mDaily">–</b><span>Heute</span></div></div>
   <div class="row"><button id="bPlay">Spielen</button><button class="alt" id="bDaily">Tages-Challenge</button></div>
+  <div class="row"><button class="ghost" id="bLb">🏆 Bestenliste</button></div>
   <p class="hint">Handy: tippen · PC: Klick oder Leertaste<br>Mitten durchs Zentrum = Perfekt-Combo</p>
 </div></div>
 
@@ -112,11 +123,19 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div id="ovTitle" style="font-weight:800;opacity:.8">Abgestürzt!</div>
   <div class="big" id="oScore">0</div>
   <div id="newrec"></div>
+  <div id="rank"></div>
   <div id="emo"></div>
   <div class="stats"><div><b id="oBest">0</b><span>Rekord</span></div><div><b id="oCombo">0</b><span>Max-Combo</span></div><div><b id="oPerf">0</b><span>Perfekt</span></div></div>
   <div class="row"><button id="bRetry">Nochmal</button><button class="alt" id="bShare">Ergebnis teilen</button></div>
-  <div class="row"><button class="ghost" id="bChal">Freund herausfordern</button><button class="ghost" id="bHome">Menü</button></div>
+  <div class="row"><button class="ghost" id="bChal">Freund herausfordern</button><button class="ghost" id="bLb2">🏆 Bestenliste</button></div>
+  <div class="row"><button class="ghost" id="bHome">Menü</button></div>
   <textarea id="copybox" readonly></textarea>
+</div></div>
+<div class="ov hide" id="lbov"><div class="card">
+  <h1 style="font-size:34px">BESTENLISTE</h1>
+  <div class="tabs"><button id="tAll" aria-pressed="true">Allzeit</button><button id="tDay" aria-pressed="false">Tages-Challenge</button></div>
+  <ol id="lb"></ol>
+  <div class="row"><button id="bLbClose">Zurück</button></div>
 </div></div>
 <div id="toast"></div>
 
@@ -144,7 +163,9 @@ const nameIn=$('name');nameIn.value=pname;
 function cleanName(v){return v.replace(/[\u0000-\u001f<>]/g,'').replace(/\s+/g,' ').trim().slice(0,16)}
 nameIn.addEventListener('input',()=>{nameIn.classList.remove('bad');pname=cleanName(nameIn.value);store.set('name',pname)});
 function hashName(){return pname.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss').replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/ +/g,'-').slice(0,16)}
-function needName(){if(pname)return false;nameIn.classList.remove('bad');void nameIn.offsetWidth;nameIn.classList.add('bad');nameIn.focus();toast('Gib zuerst deinen Spielernamen ein');return true}
+const BAD=['arsch','fick','fotze','hure','hurensohn','nazi','hitler','wichser','schlampe','spast','missgeburt','nigg','neger','fuck','shit','bitch','cunt','dick','penis','porn','sex','whore','slut','faggot','schwuchtel','kanake','opfer','vagina','titten','heil'];
+function badName(n){const x=String(n).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/0/g,'o').replace(/1/g,'i').replace(/3/g,'e').replace(/4/g,'a').replace(/5/g,'s').replace(/[^a-z]/g,'');return BAD.some(w=>x.includes(w))}
+function needName(){let msg='';if(!pname)msg='Gib zuerst deinen Spielernamen ein';else if(badName(pname))msg='Bitte wähle einen anderen Namen';if(!msg)return false;nameIn.classList.remove('bad');void nameIn.offsetWidth;nameIn.classList.add('bad');nameIn.focus();toast(msg);return true}
 
 /* --- Ton --- */
 let ac=null;
@@ -238,7 +259,7 @@ function start(md){
   player={st:'orbit',ring:0,a:-Math.PI/2,x:0,y:0,vx:0,vy:0,ft:0};
   camY=rings[0].y-VH*.68;state='play';music.play=true;
   track('spiel_start',{modus:md==='daily'?'tages-challenge':'endlos'});
-  $('menu').classList.add('hide');$('over').classList.add('hide');$('hud').style.opacity=1;$('pname').style.opacity=1;
+  $('menu').classList.add('hide');$('over').classList.add('hide');$('lbov').classList.add('hide');$('hud').style.opacity=1;$('pname').style.opacity=1;
   $('score').textContent='0';$('sbest').textContent='Rekord '+best;$('sbest').className='';$('combo').textContent='';
   beep(440,.12);
 }
@@ -376,6 +397,7 @@ function showOver(){
   let rec=isRec&&score>0?'NEUER REKORD!':'';
   if(beat)rec=score>beat?'Du hast '+(rival||'deinen Freund')+' geschlagen! 🏆':'Noch '+(beat-score+1)+' Punkte bis zum Sieg über '+(rival||'deinen Freund');
   $('newrec').textContent=rec;
+  $('rank').textContent='';if(score>0)submitScore(score,mode==='daily');
   $('emo').textContent=emojiStrip();
   $('copybox').style.display='none';
   $('over').classList.remove('hide');$('hud').style.opacity=0;$('pname').style.opacity=0;
@@ -391,6 +413,34 @@ function shareText(chal){
   const hn=hashName();
   return head+'\n'+pname+': '+score+' Punkte · 🔥 Combo x'+maxCombo+'\n'+emojiStrip()+'\n'+(chal?'Schlägst du '+pname+'? ':'Schaffst du mehr? ')+baseUrl()+(chal&&baseUrl()?'#beat-'+score+(hn?'-'+hn:''):'');
 }
+/* --- Online-Bestenliste (Supabase, Tabelle orbit_scores) --- */
+const SB_URL='https://avpkkrswudyctkpxorsp.supabase.co',SB_KEY='sb_publishable_K74tmB9hxhdNX8loujFRaw_HZIfq5oM',SB_TABLE='orbit_scores';
+async function sbFetch(path,opt={}){const c=new AbortController(),tm=setTimeout(()=>c.abort(),8000);try{const r=await fetch(SB_URL+'/rest/v1/'+path,{...opt,headers:{apikey:SB_KEY,'Content-Type':'application/json',...(opt.headers||{})},signal:c.signal});if(!r.ok)throw new Error(r.status);return r}finally{clearTimeout(tm)}}
+async function submitScore(sc,daily){
+  $('rank').textContent='Wird eingetragen …';
+  try{await sbFetch(SB_TABLE,{method:'POST',headers:{Prefer:'return=minimal'},body:JSON.stringify({name:pname,score:sc,day:dayKey,daily})});
+    const f=daily?'daily=eq.true&day=eq.'+dayKey:'daily=eq.false';
+    const r=await sbFetch(SB_TABLE+'?select=id&'+f+'&score=gt.'+sc+'&limit=1',{headers:{Prefer:'count=exact'}});
+    const n=+((r.headers.get('content-range')||'').split('/')[1]);
+    $('rank').textContent=isFinite(n)?'🏆 Platz '+(n+1)+(daily?' in der Tages-Challenge':' weltweit'):'✅ In der Bestenliste eingetragen';
+  }catch(e){$('rank').textContent='Bestenliste gerade nicht erreichbar'}
+}
+async function showLb(daily){
+  $('tAll').setAttribute('aria-pressed',!daily);$('tDay').setAttribute('aria-pressed',daily);
+  const ol=$('lb');ol.innerHTML='';const li0=document.createElement('li');li0.className='msg';li0.textContent='Lade …';ol.appendChild(li0);
+  $('lbov').classList.remove('hide');
+  try{const f=daily?'daily=eq.true&day=eq.'+dayKey:'daily=eq.false';
+    const rows=await (await sbFetch(SB_TABLE+'?select=name,score&'+f+'&order=score.desc&limit=60')).json();
+    const seen=new Set(),top=[];for(const r of rows){const k=String(r.name).toLowerCase();if(seen.has(k)||badName(r.name))continue;seen.add(k);top.push(r);if(top.length>=10)break}
+    ol.innerHTML='';
+    if(!top.length){const li=document.createElement('li');li.className='msg';li.textContent=daily?'Heute hat noch niemand die Tages-Challenge gespielt. Sei der Erste!':'Noch keine Einträge. Sei der Erste!';ol.appendChild(li)}
+    top.forEach((r,i)=>{const li=document.createElement('li');if(pname&&String(r.name).toLowerCase()===pname.toLowerCase())li.className='me';
+      for(const [c,t] of [['rk',['🥇','🥈','🥉'][i]||(i+1)+'.'],['nm',String(r.name)],['sc',String(r.score|0)]]){const sp=document.createElement('span');sp.className=c;sp.textContent=t;li.appendChild(sp)}ol.appendChild(li)});
+  }catch(e){ol.innerHTML='';const li=document.createElement('li');li.className='msg';li.textContent='Bestenliste gerade nicht erreichbar. Prüfe deine Internetverbindung.';ol.appendChild(li)}
+}
+$('tAll').onclick=()=>showLb(false);$('tDay').onclick=()=>showLb(true);
+$('bLb').onclick=()=>showLb(false);$('bLb2').onclick=()=>showLb(mode==='daily');
+$('bLbClose').onclick=()=>$('lbov').classList.add('hide');
 function toast(msg){const e=$('toast');e.textContent=msg;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)}
 async function copy(txt){
   try{await navigator.clipboard.writeText(txt);toast('Kopiert! Jetzt in WhatsApp, Insta oder TikTok einfügen 🚀');return}catch(e){}
