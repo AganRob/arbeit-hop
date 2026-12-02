@@ -383,8 +383,8 @@ function showOver(){
 
 function emojiStrip(){const l=log.slice(0,-1);let s=l.length>16?l.slice(0,15).join('')+'…':l.join('');return s+'💥'}
 /* Adresse, unter der das Spiel im Web liegt (für geteilte Links aus der App heraus).
-   Nach dem Hochladen hier eintragen, z. B. 'https://orbit-hop.netlify.app/' */
-const SHARE_URL='';
+   Nach dem Hochladen hier eintragen, z. B. 'https://aganrob.github.io/arbeit-hop/' */
+const SHARE_URL='https://aganrob.github.io/arbeit-hop/';
 function baseUrl(){if(/^https?:$/.test(location.protocol)&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return location.href.split('#')[0];return SHARE_URL}
 function shareText(chal){
   const head=mode==='daily'?'🪐 Orbit Hop · Tages-Challenge #'+dayNo:'🪐 Orbit Hop';
