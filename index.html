@@ -26,7 +26,8 @@ if (UMAMI_ID && /^https?:$/.test(location.protocol)) {
 function track(name, data) { try { if (window.umami) umami.track(name, data); } catch (e) {} }
 </script>
 <title>Orbit Hop</title>
-<style>/* Schriften liegen lokal (keine Verbindung zu Google) */@font-face{font-family:Bungee;src:url(/fonts/bungee.woff) format('woff');font-display:swap}@font-face{font-family:Rubik;src:url(/fonts/rubik.woff) format('woff');font-weight:300 900;font-display:swap}</style>
+<style>/* Schriften liegen lokal (keine Verbindung zu Google) */@font-face{font-family:Bungee;src:url(/fonts/bungee.woff) format('woff');font-display:swap}@font-face{font-family:Rubik;src:url(/fonts/rubik.woff) format('woff');font-weight:300 900;font-display:swap}.legal a{color:inherit;text-decoration:underline}
+</style>
 <style>
 /* VOICE: verspielt, schnell, ein Tap – Arcade-Plakat im All
    IDEA: ein Sternbild, das man Planet für Planet hochhüpft
@@ -128,6 +129,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
   <div class="row"><button id="bPlay">Spielen</button><button class="alt" id="bDaily">Tages-Challenge</button></div>
   <div class="row"><button class="ghost" id="bLb">🏆 Bestenliste</button></div>
   <p class="hint">Handy: tippen · PC: Klick oder Leertaste<br>Mitten durchs Zentrum = Perfekt-Combo<br>⭐ Sterne + Perfekt füllen den Rausch: doppelte Punkte<br>🛡️ Schild verdienen – rettet dich einmal vor dem Absturz</p>
+  <p class="hint legal" style="margin-top:8px"><a href="https://aganrob.github.io/impressum.html">Impressum</a> · <a href="https://aganrob.github.io/datenschutz.html">Datenschutz</a></p>
 </div></div>
 
 <div class="ov hide" id="over"><div class="card">
