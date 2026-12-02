@@ -20,7 +20,7 @@ const UMAMI_ID = '88d8b045-123d-47a3-a514-23446ede846b';
 if (UMAMI_ID && /^https?:$/.test(location.protocol)) {
   const u = document.createElement('script');
   u.defer = true; u.src = 'https://cloud.umami.is/script.js';
-  u.dataset.websiteId = UMAMI_ID;
+  u.dataset.websiteId = UMAMI_ID; u.dataset.domains = "aganrob.github.io";
   document.head.appendChild(u);
 }
 function track(name, data) { try { if (window.umami) umami.track(name, data); } catch (e) {} }
